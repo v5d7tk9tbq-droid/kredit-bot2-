@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <title>Kredit Kalkulyatoru v21 - Tam Sıfırlanma</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; display: flex; justify-content: center; padding: 20px; }
+        .calc-card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 550px; }
+        h2 { color: #2c3e50; text-align: center; border-bottom: 3px solid #3498db; padding-bottom: 10px; margin-bottom: 20px; }
+        label { display: block; margin-top: 15px; font-weight: 600; color: #34495e; font-size: 13px; text-transform: uppercase; }
+        select, input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ced4da; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        .fee-container { display: flex; gap: 10px; margin-top: 8px; }
+        .fee-option { flex: 1; padding: 12px; text-align: center; border: 2px solid #ced4da; border-radius: 8px; cursor: pointer; font-weight: bold; color: #7f8c8d; transition: 0.3s; background: #f8f9fa; font-size: 14px; }
+        .fee-option.active { border-color: #3498db; background: #3498db; color: white; }
+        .checkbox-group { display: flex; align-items: center; margin: 15px 0; background: #fdf2f2; padding: 12px; border-radius: 8px; border: 1px dashed #e74c3c; }
+        .mebel-group { background: #e8f4fd; border: 1px dashed #3498db; }
+        .checkbox-group input { width: auto; margin-right: 12px; cursor: pointer; }
+        button.main-btn { width: 100%; padding: 15px; background: #2c3e50; color: white; border: none; border-radius: 8px; margin-top: 25px; cursor: pointer; font-size: 17px; font-weight: bold; text-transform: uppercase; }
+        #result { margin-top: 20px; padding: 20px; border-radius: 10px; display: none; background: #2c3e50; color: white; }
+        .res-line { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; border-bottom: 1px solid #3e5871; padding-bottom: 3px; }
+        .res-val { font-weight: bold; color: #f1c40f; }
+        .izah-text { font-size: 12px; color: #bdc3c7; margin-top: 10px; font-style: italic; }
+        .yekun-box { background: rgba(46, 204, 113, 0.1); border: 2px solid #2ecc71; padding: 15px; border-radius: 10px; margin-top: 15px; text-align: center; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="calc-card">
+    <h2>Kredit Kalkulyatoru v21</h2>
+    
+    <label>İş Statusu:</label>
+    <select id="category" onchange="resetAndFill()">
+        <option value="" disabled selected>Kateqoriya seçin...</option>
+        <option value="nufuzlu">Nüfuzlu</option>
+        <option value="nufuzsuz">Nüfuzsuz</option>
+        <option value="plus_4000">4000+</option>
+        <option value="herbici_zabit">Hərbçi (Zabit)</option>
+        <option value="herbici_esger">Hərbçi (Əsgər)</option>
+        <option value="teqaud_yas">Təqaüd (Yaşa görə)</option>
+        <option value="teqaud_70_72">Təqaüd (70-72 yaş istisna)</option>
+        <option value="teqaud_elillik">Təqaüd (Əlillik)</option>
+        <option value="ferdi">Fərdi iş yeri</option>
+        <option value="ecnebi">Əcnəbi vətəndaş</option>
+        <option value="umumi">İş yeri olmayan (Ümumi)</option>
+        <option value="telebe">Tələbə statusu (16 yaş)</option>
+    </select>
+
+    <div id="home_div" class="checkbox-group hidden">
+        <input type="checkbox" id="has_home" onchange="calculateAuto()">
+        <label for="has_home" style="margin:0;">Daşınmaz əmlakı (Evi) var?</label>
+    </div>
+
+    <div id="mebel_div" class="checkbox-group mebel-group hidden">
+        <input type="checkbox" id="use_mebel">
+        <label for="use_mebel" style="margin:0;">Mebel limiti tətbiq et</label>
+    </div>
+
+    <label>Xidmət haqqı:</label>
+    <div class="fee-container">
+        <div id="fee65" class="fee-option active" onclick="selectFee(6.5)">Öncədən (6.5%)</div>
+        <div id="fee105" class="fee-option" onclick="selectFee(10.5)">Aylar üzrə (10.5%)</div>
+    </div>
+
+    <label id="salary_label">Maaş / Gəlir (AZN):</label>
+    <input type="number" id="salary" placeholder="Məbləğ">
+
+    <label>Dövriyyə (AZN):</label>
+    <input type="number" id="turnover" placeholder="Məbləğ">
+
+    <label>Mövcud Borc (AZN):</label>
+    <input type="number" id="debt" placeholder="Məbləğ">
+
+    <label>Məhsulun Qiyməti (AZN):</label>
+    <input type="number" id="price" placeholder="Məbləğ">
+
+    <label>Məhsul Tipi:</label>
+    <select id="productType">
+        <option value="other">Digər məhsullar (30%)</option>
+        <option value="apple">Apple (40%)</option>
+    </select>
+
+    <div id="rent_option_div" class="checkbox-group hidden" style="background: #fff9e6;">
+        <input type="checkbox" id="apply_rent">
+        <label for="apply_rent" style="margin:0;">Kirayə riski (10%) tətbiq edilsin?</label>
+    </div>
+
+    <button class="main-btn" onclick="calculate()">Hesabla</button>
+
+    <div id="result">
+        <div class="res-line">Sistem Limiti: <span id="limitVal" class="res-val"></span> AZN</div>
+        <div class="res-line">Müştəri Limiti: <span id="finalLimitVal" class="res-val"></span> AZN</div>
+        <div class="izah-text" id="izah"></div>
+        <div class="yekun-box">
+            <span id="paymentVal" style="font-size:28px; font-weight:bold; color:#2ecc71;"></span> <span style="color:#2ecc71">AZN</span>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentFee = 6.5;
+function selectFee(val) { currentFee = val; document.getElementById('fee65').classList.toggle('active', val === 6.5); document.getElementById('fee105').classList.toggle('active', val === 10.5); }
+
+function resetAndFill() {
+    document.getElementById('result').style.display = 'none';
+    document.getElementById('turnover').value = "";
+    document.getElementById('debt').value = "";
+    document.getElementById('price').value = "";
+    document.getElementById('has_home').checked = false;
+    document.getElementById('use_mebel').checked = false;
+    document.getElementById('apply_rent').checked = false;
+    document.getElementById('productType').value = "other";
+
+    const cat = document.getElementById('category').value;
+    const salInput = document.getElementById('salary');
+    
+    if (cat === 'herbici_esger') salInput.value = 400;
+    else if (cat === 'herbici_zabit') salInput.value = 600;
+    else if (cat === 'teqaud_yas') salInput.value = 220;
+    else if (cat === 'teqaud_elillik') salInput.value = 150;
+    else if (['nufuzlu', 'nufuzsuz', 'ferdi'].includes(cat)) salInput.value = 400;
+    else if (cat !== 'plus_4000' && cat !== 'umumi') salInput.value = "";
+
+    updateUI();
+}
+
+function calculateAuto() {
+    const cat = document.getElementById('category').value;
+    const hasHome = document.getElementById('has_home').checked;
+    if (cat === 'herbici_esger') document.getElementById('salary').value = hasHome ? 600 : 400;
+    updateUI();
+}
+
+function updateUI() {
+    const cat = document.getElementById('category').value;
+    const hasHome = document.getElementById('has_home').checked;
+    document.getElementById('home_div').classList.toggle('hidden', !['nufuzsuz', 'herbici_esger', 'teqaud_yas', 'teqaud_70_72', 'teqaud_elillik', 'ferdi', 'umumi', 'ecnebi'].includes(cat));
+    document.getElementById('mebel_div').classList.toggle('hidden', !['nufuzlu', 'nufuzsuz', 'herbici_zabit', 'herbici_esger', 'umumi', 'ferdi'].includes(cat));
+    document.getElementById('rent_option_div').classList.toggle('hidden', !(cat === 'ferdi' && !hasHome));
+}
+
+function calculate() {
+    const cat = document.getElementById('category').value;
+    const hasHome = document.getElementById('has_home').checked;
+    const applyRent = document.getElementById('apply_rent').checked;
+    const price = parseFloat(document.getElementById('price').value) || 0;
+    const debt = parseFloat(document.getElementById('debt').value) || 0;
+    const sal = parseFloat(document.getElementById('salary').value) || 0;
+    const turnover = parseFloat(document.getElementById('turnover').value) || 0;
+    const useMebel = document.getElementById('use_mebel').checked;
+    const isApple = document.getElementById('productType').value === 'apple';
+
+    let limit = 0;
+    if (cat === 'plus_4000') {
+        limit = (turnover / 2) + 2000;
+    } else {
+        const evVar = (hasHome || ['nufuzlu', 'herbici_zabit'].includes(cat));
+        let m = (turnover <= 1500) ? (evVar ? 5 : 4) : (turnover <= 3000 ? (evVar ? 6 : 5) : (turnover <= 5000 ? (evVar ? 7 : 6) : (turnover <= 10000 ? (evVar ? 8 : 7) : (evVar ? 10 : 8))));
+        limit = sal * m;
+        if (useMebel) limit = Math.max(limit, (cat === 'ferdi') ? 2500 : 5000);
+    }
+
+    let finalLimit = Math.max(0, limit - debt);
+    let initialPayment = (price > finalLimit) ? (price - finalLimit) * (isApple ? 0.4 : 0.3) : 0;
+    if (applyRent) initialPayment += (price * 0.1);
+    if (currentFee === 6.5) initialPayment += (price * 0.065);
+
+    document.getElementById('limitVal').innerText = limit.toFixed(2);
+    document.getElementById('finalLimitVal').innerText = finalLimit.toFixed(2);
+    document.getElementById('izah').innerText = `Maaş(${sal}) x Misl(${Math.floor(limit/sal || 0)}) + şərtlər nəzərə alındı.`;
+    document.getElementById('paymentVal').innerText = initialPayment.toFixed(2);
+    document.getElementById('result').style.display = 'block';
+}
+</script>
+</body>
+</html>
